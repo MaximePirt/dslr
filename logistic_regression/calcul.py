@@ -13,11 +13,10 @@ def calc_std_deviation(args, mean):
 					mean 
 		Output : deviation
 	'''
-	tmp_var = []
-	for i in args:
-		tmp_var.append((i - mean) ** 2)
-	
-	variance = sum(tmp_var)
+
+	tmp_var = (args - mean.values) ** 2
+
+	variance = np.sum(tmp_var, axis=0)
 	variance = variance / len(args)
 	deviation = variance ** (1/2)
 	return deviation
@@ -25,8 +24,12 @@ def calc_std_deviation(args, mean):
 def calc_linear(mileage, theta):
 	'''
 		Calcul the linear regression ax+b from matricial shape
+		TODO: Implement sigmoidal
 	'''
-	return np.dot(mileage, theta)
+	calc = np.dot(mileage, theta)
+	sig = sigmoid(calc)
+
+	return sig
 
 
 def calc_gradient(X, Y, F):
@@ -41,7 +44,7 @@ def calc_gradient(X, Y, F):
 	'''
 	Error = F - Y
 	gradient = (1/Y.size) * (X.T @ Error)
-	return gradient.flatten()
+	return gradient
 
 
 def build_design_matrix(args):

@@ -21,11 +21,19 @@ def main():
 		return 1
 
 	datas = raw_datas.copy()
-	train, test = datas[:int(len(datas) * 0.8)], datas[int(len(datas) * 0.8):]
+	train, validate = datas[:int(len(datas) * 0.8)], datas[int(len(datas) * 0.8):]
+	train_houses, validate_houses = houses[:int(len(houses) * 0.8)], houses[int(len(houses) * 0.8):]
 
 	train, mean = mean_datas(train)
 
-	# datas, mean, std_deviation = standard_data(datas)
+	print("Training on dataset...")
+	# print("Train :", train)
+	train, std_deviation = standard_data(train, mean)
+	print("Standard deviation :", std_deviation)
+	print("Standardised dataset :", train)
+	# print("Train :", train)
+	
+
 	# theta = np.array([0, 0])
 	# theta = training(datas, theta)
 	# if theta is None:

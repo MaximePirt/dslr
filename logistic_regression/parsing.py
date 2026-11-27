@@ -66,7 +66,7 @@ def extract_datas_from_csv(data_path: str):
 	features = datas.columns
 	return datas, houses, features
 
-def standard_data(data):
+def standard_data(data, mean):
 	'''
 		This function is here to standardise data from Dataset.
 		Standardisation take standard deviation and dataset mean to modify data
@@ -78,13 +78,11 @@ def standard_data(data):
 					mean
 					std_deviation
 	'''
-	km = data.km
-	mean = km.sum() / km.size
-	std_deviation = calc_std_deviation(km, mean)
+	std_deviation = calc_std_deviation(data.values, mean)
 
-	data.km = (km - mean) / std_deviation 
-
-	return data, mean, std_deviation
+	data = (data - mean) / std_deviation 
+	
+	return data, std_deviation
 
 def unstandard_data(theta, mean, std_deviation):
 	'''
