@@ -4,7 +4,15 @@ learningRate = 0.1
 max_iterations = 5000000
 tolerance = 1e-9
 
-
+def sigmoid(z):
+	"""
+		Compute the sigmoid of z
+		Input : z : A scalar or numpy array of any size.
+		Output : s : sigmoid(z)
+	"""
+	z = np.clip(z, -500, 500)  # Clip to avoid overflow
+	s = 1 / (1 + np.exp(-z))
+	return s
 
 def calc_std_deviation(args, mean):
 	'''
@@ -45,6 +53,18 @@ def calc_gradient(X, Y, F):
 	Error = F - Y
 	gradient = (1/Y.size) * (X.T @ Error)
 	return gradient
+
+def cost_function(H, Y):
+	'''
+		Calcul the cost function of the logistic regression.
+		H = matrice [sigmoid of linear regression]
+		Y = matrice [houses]
+	'''
+
+	H = np.clip(H, 1e-10, 1 - 1e-10)  # Clip to avoid log(0)
+	cost = (-1/Y.size) * (Y.T @ np.log(H) + (1 - Y).T @ np.log(1 - H))
+	return cost
+
 
 
 def build_design_matrix(args):
