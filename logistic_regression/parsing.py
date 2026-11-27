@@ -153,20 +153,20 @@ HOUSES = ["Ravenclaw", "Hufflepuff", "Gryffindor", "Slytherin"]
 
 def house_binary(datas):
 	'''
-		This function is here to convert houses into binary values.
-		Houses are converted into 1 and 0, 1 if the house is the one we want to predict, else 0
-		We will use this function to predict each house with a binary logistic regression
+		Converts the house labels into a one-hot encoded matrix.
+		Each column corresponds to one house (in the order of HOUSES) and contains
+		1.0 if the student belongs to that house, else 0.0.
+		Each column is the target vector y of one binary classifier (One-vs-Rest).
 
-		Input : 	datas - dataset
-		Output :	datas - Modified dataset
+		Input : 	datas - Series of house names, shape (m,)
+		Output :	numpy array of floats, shape (m, len(HOUSES)) - one column per house
 	'''
-	houses = pd.Series(HOUSES)
 	binary = pd.DataFrame()
-	for house in houses:
-		binary[house] = (datas == house).astype(int)
+	for house in HOUSES:
+		binary[house] = (datas == house).astype(float)
 	
 
 
 	print("Houses converted into binary values")
 	print(binary)
-	return binary
+	return np.array(binary)

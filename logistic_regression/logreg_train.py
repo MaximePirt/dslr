@@ -30,8 +30,8 @@ def main():
 	train, std_deviation = standard_data(train, mean)
 
 
-	save_train_house = train_houses.copy()
-	train_houses = house_binary(train_houses)
+	
+	Y_train = house_binary(train_houses)
 	
 	X = build_design_matrix(train)
 
