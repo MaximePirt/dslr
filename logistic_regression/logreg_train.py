@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sys
 from pathlib import Path
-from parsing import standard_data, create_file, unstandard_data, extract_datas_from_csv, mean_datas
+from parsing import standard_data, create_file, unstandard_data, extract_datas_from_csv, mean_datas, house_binary
 from calcul import training, calc_linear, build_design_matrix
 
 
@@ -27,12 +27,13 @@ def main():
 	train, mean = mean_datas(train)
 
 	print("Training on dataset...")
-	# print("Train :", train)
 	train, std_deviation = standard_data(train, mean)
-	print("Standard deviation :", std_deviation)
-	print("Standardised dataset :", train)
-	# print("Train :", train)
+
+
+	save_train_house = train_houses.copy()
+	train_houses = house_binary(train_houses)
 	
+	X = build_design_matrix(train)
 
 	# theta = np.array([0, 0])
 	# theta = training(datas, theta)

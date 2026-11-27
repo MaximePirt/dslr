@@ -148,3 +148,25 @@ def mean_datas(datas):
 
 
 	return datas, mean
+
+HOUSES = ["Ravenclaw", "Hufflepuff", "Gryffindor", "Slytherin"]
+
+def house_binary(datas):
+	'''
+		This function is here to convert houses into binary values.
+		Houses are converted into 1 and 0, 1 if the house is the one we want to predict, else 0
+		We will use this function to predict each house with a binary logistic regression
+
+		Input : 	datas - dataset
+		Output :	datas - Modified dataset
+	'''
+	houses = pd.Series(HOUSES)
+	binary = pd.DataFrame()
+	for house in houses:
+		binary[house] = (datas == house).astype(int)
+	
+
+
+	print("Houses converted into binary values")
+	print(binary)
+	return binary

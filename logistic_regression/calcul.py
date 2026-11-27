@@ -49,15 +49,17 @@ def calc_gradient(X, Y, F):
 
 def build_design_matrix(args):
 	"""
-		Build the design matrix for linear regression.
-		Convert args values into a 2D column vector and add a
-		column of 1s to represent the intercept term.
-		Input :		args : multiple values which will be converted
-		Output : 	X_design : np.array version of args
-					X : X_design with an additionnal 1 colums
+		Build the design matrix.
+		Convert args (DataFrame or array-like, any shape (m, n))
+		into a float NumPy array, then prepend a column of 1s
+		to represent the bias (intercept) term.
+		Input :		args : data of shape (m, n)
+					(m = samples, n = features)
+		Output : 	X : np.array of shape (m, n + 1),
+					first column filled with 1s
 	"""
 
-	X_design = np.array((args), dtype=float).reshape(-1, 1)
+	X_design = np.array((args), dtype=float)
 	onesX = np.ones((X_design.shape[0], 1), dtype=float)
 	X = np.concatenate((onesX, X_design), axis=1)
 
