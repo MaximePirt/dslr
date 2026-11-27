@@ -47,6 +47,8 @@ def extract_theta_from_csv(trained_params_path: str):
 	return theta
 
 
+_columns = ['Index', "Hogwarts House", 'Birthday', 'First Name', 'Last Name', 'Best Hand', 'Defense Against the Dark Arts']
+# TODO: add repetitives school subjects
 def extract_datas_from_csv(data_path: str):
 	"""
 		Extract datas from a CSV file containing dataset.
@@ -58,20 +60,11 @@ def extract_datas_from_csv(data_path: str):
 	datas = load_csv(data_path)
 	if datas is None or datas.empty:
 		print("No dataset found. Please ensure the data file is present and not empty.")
-		return None
-	if "km" not in datas.columns or "price" not in datas.columns:
-		print("Dataset is missing required columns. Please ensure the data file is formatted correctly.")
-		return None
-	if not np.issubdtype(datas["km"].dtype, np.number) or not np.issubdtype(datas["price"].dtype, np.number):
-		print("Dataset contains non-numeric values. Please ensure the data file is formatted correctly.")
-		return None
-	if not np.isfinite(datas[["km", "price"]]).all().all():
-		print("Dataset contains invalid values. Please ensure the data file is formatted correctly.")
-		return None
-	if (datas[["km", "price"]] < 0).any().any():
-		print("Dataset contains negative values. Please ensure the data file is formatted correctly.")
-		return None
-	return datas
+		return None, None, None
+	houses = datas["Hogwarts House"]
+	datas = datas.drop(columns=_columns)
+	features = datas.columns
+	return datas, houses, features
 
 def standard_data(data):
 	'''
@@ -140,3 +133,20 @@ def create_file(theta, filename="models/trained_params.csv"):
 	except Exception as e:
 		print(f"Error creating model parameters in {path} : {e}")
 	return
+
+def mean_datas(datas):
+	'''
+		This function is here to calculate mean of dataset.
+		Mean is used to standardise data
+		It also fill NaN values with mean value of the dataset
+
+		Input : 	datas - dataset
+		Output :	datas - Modified dataset
+					mean
+	'''
+	mean = datas.sum() / datas.count()
+
+	datas = datas.fillna(mean)
+
+
+	return datas, mean
