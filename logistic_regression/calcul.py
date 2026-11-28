@@ -1,8 +1,8 @@
 import numpy as np
 
 learningRate = 0.1
-max_iterations = 5000000
-tolerance = 1e-9
+max_iterations = 500000
+tolerance = 1e-5
 
 def sigmoid(z):
 	"""
@@ -32,7 +32,7 @@ def calc_std_deviation(args, mean):
 def calc_linear(mileage, theta):
 	'''
 		Calcul the linear regression ax+b from matricial shape
-		TODO: Implement sigmoidal
+		Then add  sigmoidal
 	'''
 	calc = np.dot(mileage, theta)
 	sig = sigmoid(calc)
@@ -86,34 +86,40 @@ def build_design_matrix(args):
 	return X
 
 
-def training(datas, theta):
-	''' Linear regression calcul using two matrices
-		X is exemple value, theta is variables
-		Y is real prices
-		X = [m1, m2, m3 , mn],
-		theta = [a, b]
-		return theta = [a, b] after training
-		'''
+def training(X, Y):
+	"""
+		Train a binary logistic regression model with batch gradient descent.
+		Stops when the cost variation between two iterations is below
+		`tolerance`, when the gradient is not finite, or after
+		`max_iterations`.
+		Input :		X : np.array of shape (m, n + 1), design matrix
+					(first column filled with 1s for the bias)
+					Y : np.array of shape (m,), binary labels (0 or 1)
+					(1 = sample belongs to the house, 0 = other)
+		Output :	theta : np.array of shape (n + 1,), trained weights
+					(theta[0] = bias)
+					cost_list : list of the cost at each iteration
+					Returns (None, None) if the gradient diverges.
+	"""
 
-	X = build_design_matrix(datas.km)
-	Y = np.array(datas.price, dtype=float).reshape(-1, 1)
-
+	cost_list = []
+	theta = np.zeros(X.shape[1], dtype=float)
 	for i in range(max_iterations):
-		F = calc_linear(X, theta).reshape(-1,1)
+		F = calc_linear(X, theta)
 		gradient = calc_gradient(X, Y, F)
-
+		cost_list.append(cost_function(F, Y))
 		if not np.isfinite(gradient).all():
 			print("Training stopped : gradient is not finite.")
 			print("Gradient :", gradient)
 			print("Iterations :", i)
-			return None
-		elif np.linalg.norm(gradient) < tolerance:
-			print("Training stopped : gradient converged.")
-			print("Gradient norm :", np.linalg.norm(gradient))
+			return None, None
+		elif i > 0 and abs(cost_list[-1] - cost_list[-2]) < tolerance:
+			print("Training stopped : cost converged.")
+			print("Final cost:", cost_list[-1])
 			print("Iterations :", i)
-			return theta
+			return theta, cost_list
 		tmptheta = gradient * learningRate
 		theta = theta - tmptheta
 	print("Training stopped : max iterations.")
 
-	return theta
+	return theta, cost_list

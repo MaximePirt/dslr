@@ -35,8 +35,25 @@ def main():
 	
 	X = build_design_matrix(train)
 
-	# theta = np.array([0, 0])
-	# theta = training(datas, theta)
+	thetas = np.zeros((0, X.shape[1]), dtype=float)  # Initialize an empty array to store thetas for each house
+	cost_list = [[] for _ in range(Y_train.shape[1])]
+	for k in range(Y_train.shape[1]):
+		print(f"Training for house {k}...")
+		res, cost = training(X, Y_train[:, k])
+		if res is None:
+			print(f"Error, training failed for house {k}")
+			return 1
+		# theta = unstandard_data(theta, mean, std_deviation)
+		thetas = np.append(thetas, [res], axis=0)
+		cost_list[k] = cost
+
+		print(f"Training for house {k} completed.")
+	print("All trainings completed. Saving thetas to file...")
+	print(thetas.shape)
+	print(thetas)
+	# print(cost_list)
+	# print("Training thetas...")
+	# theta = training(X, Y_train)
 	# if theta is None:
 	# 	return 1
 
@@ -45,7 +62,7 @@ def main():
 	# X = build_design_matrix(raw_datas.km)
 
 	# Create file and put training variables inside 
-	# create_file(theta)
+	# create_file(thetas)
 
 	# # Visualisation --------
 	# visualise(raw_datas, X, theta)
