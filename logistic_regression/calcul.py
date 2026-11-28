@@ -65,6 +65,23 @@ def cost_function(H, Y):
 	cost = (-1/Y.size) * (Y.T @ np.log(H) + (1 - Y).T @ np.log(1 - H))
 	return cost
 
+def probability(X, theta):
+	"""
+		Calcul the probability of each house for a given sample.
+		X = matrice [sample]
+		theta = matrice [thetas for each house]
+	"""
+	probabilities = sigmoid(np.dot(X, theta.T))
+	return probabilities
+
+def house_index(probabilities):
+	"""
+		Choose the house with the highest probability for each sample.
+		probabilities = matrice [probabilities for each house]
+	"""
+	choices = np.argmax(probabilities, axis=1)
+	return choices
+
 
 
 def build_design_matrix(args):

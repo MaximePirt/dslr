@@ -4,6 +4,11 @@ import numpy as np
 from calcul import calc_std_deviation
 
 
+_COLUMNS = ['Index', "Hogwarts House", 'Birthday', 'First Name', 'Last Name', 'Best Hand', 'Defense Against the Dark Arts']
+# TODO: add repetitives school subjects
+FEATURES = ['Arithmancy', 'Astronomy', 'Herbology', 'Divination', 'Muggle Studies', 'Ancient Runes', 'History of Magic', 'Transfiguration', 'Potions', 'Care of Magical Creatures', 'Charms', 'Flying']
+
+
 def parse_input(arg: str):
 	"""
 		Check if input is a number else return -1
@@ -47,8 +52,6 @@ def extract_theta_from_csv(trained_params_path: str):
 	return theta
 
 
-_columns = ['Index', "Hogwarts House", 'Birthday', 'First Name', 'Last Name', 'Best Hand', 'Defense Against the Dark Arts']
-# TODO: add repetitives school subjects
 def extract_datas_from_csv(data_path: str):
 	"""
 		Extract datas from a CSV file containing dataset.
@@ -62,11 +65,11 @@ def extract_datas_from_csv(data_path: str):
 		print("No dataset found. Please ensure the data file is present and not empty.")
 		return None, None, None
 	houses = datas["Hogwarts House"]
-	datas = datas.drop(columns=_columns)
+	datas = datas.drop(columns=_COLUMNS)
 	features = datas.columns
 	return datas, houses, features
 
-def standard_data(data, mean):
+def standard_data(data, mean, std_deviation=None):
 	'''
 		This function is here to standardise data from Dataset.
 		Standardisation take standard deviation and dataset mean to modify data
@@ -78,7 +81,8 @@ def standard_data(data, mean):
 					mean
 					std_deviation
 	'''
-	std_deviation = calc_std_deviation(data.values, mean)
+	if std_deviation is None:
+		std_deviation = calc_std_deviation(data.values, mean)
 
 	data = (data - mean) / std_deviation 
 	
@@ -115,24 +119,41 @@ def load_csv(path: str) -> pd.DataFrame:
 		return None
 
 
-def create_file(theta, filename="models/trained_params.csv"):
+def create_file(theta, mean, std_deviation, features, houses, filename="models/trained_params.csv"):
 	'''
-		Create a Csv file using trainings datas
-		File is named : trained_params.csv
+		Saves the trained model (weights + standardisation params) into a CSV file.
+		One row per house (One-vs-Rest classifier), plus two extra rows "mean" and
+		"std_deviation" needed by logreg_predict to standardise new data the same way.
+		Column "bias" of these two rows is NaN (no mean/std for the bias term).
+
+		Input : 	theta - weights, shape (len(houses), 1 + len(features))
+					mean - pd.Series of feature means, shape (len(features),)
+					std_deviation - feature standard deviations, shape (len(features),)
+					features - list of feature names (CSV columns after "bias")
+					houses - list of house names (CSV row labels)
+					filename - output path, parent folder created if missing
+						(default : models/trained_params.csv)
+		Output :	None - writes the file, prints an error message on failure
 	'''
 	path = Path(filename)
+
 	try:
 		path.parent.mkdir(parents=True, exist_ok=True)
-		params = pd.DataFrame([{
-			"theta0": theta[0],
-			"theta1": theta[1]
-		}])
-		params.to_csv(path, index=False)
+		columns = ["bias"] + list(features)
+		params = pd.DataFrame(theta, columns=columns, index=houses)
+		params.loc["mean"] = np.concatenate(([np.nan], mean.values))
+		params.loc["std_deviation"] = np.concatenate(([np.nan], std_deviation))
+
+		params.to_csv(path, index=True, index_label="Name")
+
+		df = pd.read_csv(path)
+		print(f"Model parameters saved to {path}.")
+		print(df)
 	except Exception as e:
 		print(f"Error creating model parameters in {path} : {e}")
 	return
 
-def mean_datas(datas):
+def mean_datas(datas, mean=None):
 	'''
 		This function is here to calculate mean of dataset.
 		Mean is used to standardise data
@@ -142,10 +163,10 @@ def mean_datas(datas):
 		Output :	datas - Modified dataset
 					mean
 	'''
-	mean = datas.sum() / datas.count()
+	if mean is None:
+		mean = datas.sum() / datas.count()
 
 	datas = datas.fillna(mean)
-
 
 	return datas, mean
 
@@ -165,8 +186,4 @@ def house_binary(datas):
 	for house in HOUSES:
 		binary[house] = (datas == house).astype(float)
 	
-
-
-	print("Houses converted into binary values")
-	print(binary)
 	return np.array(binary)
