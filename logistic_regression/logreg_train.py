@@ -5,6 +5,13 @@ from calcul import training, build_design_matrix, probability, house_index
 
 
 def validation_accuracy(validate, validate_houses, thetas, mean, std_deviation):
+	'''
+		Predict the house of each student and print the model accuracy.
+
+		Input : 	validate, validate_houses - features and true houses
+					thetas, mean, std_deviation - trained parameters
+		Output :	accuracy - ratio of correct predictions (0 to 1)
+	'''
 	print("Validating on dataset...")
 
 	validate, _ = mean_datas(validate, mean)
@@ -22,6 +29,13 @@ def validation_accuracy(validate, validate_houses, thetas, mean, std_deviation):
 	return accuracy
 
 def train_loop(train, train_houses):
+	'''
+		Standardise the data and train one classifier per house (One-vs-Rest).
+
+		Input : 	train, train_houses - features and true houses
+		Output :	thetas (one row per house), error (None or 1),
+					mean, std_deviation
+	'''
 	print("Training on dataset...")
 	train, mean = mean_datas(train)
 	train, std_deviation = standard_data(train, mean)
@@ -46,6 +60,12 @@ def train_loop(train, train_houses):
 	return thetas, None, mean, std_deviation
 
 def arg_handler(argv):
+	'''
+		Check the arguments : <dataset.csv> [--validate].
+
+		Input : 	argv - sys.argv
+		Output :	error (None or 1), precision_mode (True if --validate)
+	'''
 	arglen = len(argv)
 	precision_mode = False
 	if arglen < 2 or arglen > 3:
@@ -60,11 +80,10 @@ def arg_handler(argv):
 
 
 def main():
-	""" 
-		Main program function
-		It takes the dataset, standardise it, then train thetas using linear regression
-		After training, it unstandardise thetas and save them into a csv file
-	"""
+	'''
+		Train the model on the dataset and save the parameters to a csv file.
+		With --validate : train on 80%, print accuracy, save nothing.
+	'''
 
 	# Check arguments
 	error, precision_mode = arg_handler(sys.argv)
