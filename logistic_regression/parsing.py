@@ -37,15 +37,15 @@ def extract_trained_params_from_csv(trained_params_path: str):
 	trained_params = load_csv(trained_params_path)
 	if trained_params is None or trained_params.empty:
 		print("No trained parameters found. Please ensure the file is present and not empty.")
-		return None, None, None, None
+		return None, None, None, None, None
 	# Set the index to the "Name" column and extract mean, std_deviation, houses, and features	
 	trained_params = trained_params.set_index("Name")
 	houses = trained_params.index[:-2]  # Exclude "mean" and "std_deviation" rows
 	features = trained_params.columns[1:]  # Exclude "bias" column
 	mean = trained_params.loc["mean"].drop("bias")
 	std_deviation = trained_params.loc["std_deviation"].drop("bias")
-	
-	return houses, features, mean, std_deviation
+	theta = trained_params.loc[houses].values  # Extract theta values for each house
+	return houses, features, mean, std_deviation, theta
 
 
 def extract_datas_from_csv(data_path: str):
@@ -59,11 +59,12 @@ def extract_datas_from_csv(data_path: str):
 	datas = load_csv(data_path)
 	if datas is None or datas.empty:
 		print("No dataset found. Please ensure the data file is present and not empty.")
-		return None, None, None
+		return None, None, None, None
 	houses = datas["Hogwarts House"]
+	index = datas["Index"]
 	datas = datas.drop(columns=_COLUMNS)
 	features = datas.columns
-	return datas, houses, features
+	return datas, houses, features, index
 
 def standard_data(data, mean, std_deviation=None):
 	'''
