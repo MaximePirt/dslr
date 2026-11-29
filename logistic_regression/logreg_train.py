@@ -17,7 +17,7 @@ def main():
 	if not len(sys.argv) == 2:
 		print("Error, wrong number of arguments, may enter the dataset path as argument")
 		return 1
-	raw_datas, houses, features = extract_datas_from_csv(sys.argv[1])
+	raw_datas, houses, features, _ = extract_datas_from_csv(sys.argv[1])
 	if raw_datas is None or houses is None or features is None:
 		print("Error, dataset is empty or not found")
 		return 1
