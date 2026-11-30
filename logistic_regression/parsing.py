@@ -7,23 +7,6 @@ from calcul import calc_std_deviation
 FEATURES = ['Astronomy', 'Herbology', 'Divination', 'Muggle Studies', 'Ancient Runes', 'History of Magic', 'Transfiguration', 'Potions', 'Charms', 'Flying']
 EXPECTED_SHAPE = (4 , 11) # (HOUSES, FEATURES + BIAS)
 
-def parse_input(arg: str):
-	"""
-		Check if input is a number else return -1
-		Input - str -> string input
-		Output -> int : mileage if valid, -1 if not valid
-	"""
-	try:
-		value = int(arg)
-		if value < 0:
-			raise ValueError
-	except ValueError:
-		print("Error validating input : not a mileage")
-		return -1
-		
-	return value
-
-
 def extract_trained_params_from_csv(trained_params_path: str):
 	'''
 		Loads the trained model CSV (written by create_file) and checks if it is valid.
@@ -106,20 +89,6 @@ def standard_data(data, mean, std_deviation=None):
 	
 	return data, std_deviation
 
-def unstandard_data(theta, mean, std_deviation):
-	'''
-		This function is here to unstandardise thetas from Dataset.
-
-		Input : 	theta - thetas
-					mean
-					std_deviation
-		Output :	theta - Modified thetas
-	'''
-	tmp_theta = theta.copy()
-	tmp_theta[0] = theta[0] - (theta[1] * mean / std_deviation)
-	tmp_theta[1] = theta[1] / std_deviation
-	theta = tmp_theta
-	return theta
 
 def load_csv(path: str) -> pd.DataFrame:
 	''' 
