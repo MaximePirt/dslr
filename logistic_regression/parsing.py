@@ -4,9 +4,7 @@ import numpy as np
 from calcul import calc_std_deviation
 
 
-_COLUMNS = ['Index', "Hogwarts House", 'Birthday', 'First Name', 'Last Name', 'Best Hand', 'Defense Against the Dark Arts']
-# TODO: add repetitives school subjects
-FEATURES = ['Arithmancy', 'Astronomy', 'Herbology', 'Divination', 'Muggle Studies', 'Ancient Runes', 'History of Magic', 'Transfiguration', 'Potions', 'Care of Magical Creatures', 'Charms', 'Flying']
+FEATURES = ['Astronomy', 'Herbology', 'Divination', 'Muggle Studies', 'Ancient Runes', 'History of Magic', 'Transfiguration', 'Potions', 'Charms', 'Flying']
 
 
 def parse_input(arg: str):
@@ -42,6 +40,9 @@ def extract_trained_params_from_csv(trained_params_path: str):
 	trained_params = trained_params.set_index("Name")
 	houses = trained_params.index[:-2]  # Exclude "mean" and "std_deviation" rows
 	features = trained_params.columns[1:]  # Exclude "bias" column
+	if list(features) != FEATURES:
+		print("Error: datas features does not match with training features")
+		return None, None, None, None, None
 	mean = trained_params.loc["mean"].drop("bias")
 	std_deviation = trained_params.loc["std_deviation"].drop("bias")
 	theta = trained_params.loc[houses].values  # Extract theta values for each house
@@ -59,12 +60,15 @@ def extract_datas_from_csv(data_path: str):
 	datas = load_csv(data_path)
 	if datas is None or datas.empty:
 		print("No dataset found. Please ensure the data file is present and not empty.")
-		return None, None, None, None
-	houses = datas["Hogwarts House"]
-	index = datas["Index"]
-	datas = datas.drop(columns=_COLUMNS)
-	features = datas.columns
-	return datas, houses, features, index
+		return None, None, None
+	try :
+		houses = datas["Hogwarts House"]
+		index = datas["Index"]
+		datas = datas[FEATURES]
+	except KeyError as e:
+		print("Error while working on datase :", e)
+		return None, None, None
+	return datas, houses, index
 
 def standard_data(data, mean, std_deviation=None):
 	'''

@@ -9,7 +9,7 @@ def main():
 		print("Error, wrong number of arguments, may enter the dataset path and trained parameters file path as arguments")
 		return 1
 	
-	raw_datas, _, _, datas_index = extract_datas_from_csv(sys.argv[1])
+	raw_datas, _, datas_index = extract_datas_from_csv(sys.argv[1])
 	if raw_datas is None or datas_index is None:
 		print("Error, dataset is empty or not found")
 		return 1

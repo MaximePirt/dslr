@@ -89,9 +89,8 @@ def main():
 	error, precision_mode = arg_handler(sys.argv)
 	if error is not None:
 		sys.exit(1)
-	datas, houses, features, _ = extract_datas_from_csv(sys.argv[1])
-	if datas is None or houses is None or features is None:
-		print("Error, dataset is empty or not found")
+	datas, houses, _ = extract_datas_from_csv(sys.argv[1])
+	if datas is None or houses is None:
 		sys.exit(1)
 
 
