@@ -84,6 +84,11 @@ def standard_data(data, mean, std_deviation=None):
 	'''
 	if std_deviation is None:
 		std_deviation = calc_std_deviation(data.values, mean)
+	
+	if (std_deviation == 0).any():
+		print("Warning : one  or more std_deviation variables was 0, it's currently set to one to avoid 0 division and \
+to avoid throwing an legitimate dataset because of one variable. A constant columns will not affect houses probabilities.")
+		std_deviation = np.where(std_deviation == 0, 1, std_deviation)
 
 	data = (data - mean) / std_deviation 
 	
