@@ -1,7 +1,27 @@
 import sys
 import pandas as pd
-from parsing import extract_datas_from_csv, extract_trained_params_from_csv, mean_datas, standard_data
+from parsing import load_csv, extract_datas_from_csv, extract_trained_params_from_csv, mean_datas, standard_data, HOUSES
 from calcul import build_design_matrix, probability, house_index
+
+HOUSE_CSV_PATH = "models/houses.csv"
+
+def check_house_csv(path, datas_index):
+	houses_csv = load_csv(path)
+	if houses_csv is None or houses_csv.empty:
+		print("No final dataset found")
+		return False
+	expected_index = ['Index', 'Hogwarts House']
+	if houses_csv.columns.tolist() != expected_index :
+		print("Error: Houses csv files does not contains expected index")
+		return False
+	if not houses_csv["Hogwarts House"].isin(HOUSES).all():
+		print("Error: values incorrect in Hogwarts House columns")
+		return False
+
+	if houses_csv["Index"].tolist() != datas_index.tolist():
+		print("Error: index not the sames")
+		return False
+	return True
 
 def main():
 
@@ -30,8 +50,12 @@ def main():
 
 	params = pd.DataFrame({'Index': datas_index, 'Hogwarts House': house})
 
-	params.to_csv("houses.csv", index=False)
+	params.to_csv(HOUSE_CSV_PATH, index=False)
 
+	if not check_house_csv(HOUSE_CSV_PATH, datas_index):
+		print("Error with house.csv, file's only create to be supervised, do not trust it.")
+		sys.exit(1)
+	print(f"Prediction End successfuly, may find all datas at {HOUSE_CSV_PATH}")
 
 	return
 
