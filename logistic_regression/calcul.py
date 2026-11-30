@@ -29,12 +29,14 @@ def calc_std_deviation(args, mean):
 	deviation = variance ** (1/2)
 	return deviation
 
-def calc_linear(mileage, theta):
+def calc_linear(X, theta):
 	'''
-		Calcul the linear regression ax+b from matricial shape
-		Then add  sigmoidal
+		Compute the predicted probabilities: sigmoid(X @ theta)
+		Input : X - features with bias column (m, n+1)
+				theta - model parameters (n+1,)
+		Output : probabilities in ]0, 1[ (m,)
 	'''
-	calc = np.dot(mileage, theta)
+	calc = np.dot(X, theta)
 	sig = sigmoid(calc)
 
 	return sig
@@ -42,13 +44,11 @@ def calc_linear(mileage, theta):
 
 def calc_gradient(X, Y, F):
 	'''
-		Calcul the gradient of the cost function.
-		Error = diff between calc_linear and real price
-		F = matrice [linear regression]
-		Y = matrice [price, ]
-		X = matrice [mileage n, 1]
-		gradient[0] = (1/m) * sum(Error)
-		gradient[1] = (1/m) * sum(Error * X)
+		Compute the gradient of the log-loss: (1/m) * X.T @ (F - Y)
+		Input : X - features with bias column (m, n+1)
+				Y - binary labels 0/1 (m,)
+				F - predicted probabilities from calc_linear (m,)
+		Output : gradient (n+1,)
 	'''
 	Error = F - Y
 	gradient = (1/Y.size) * (X.T @ Error)
@@ -56,9 +56,10 @@ def calc_gradient(X, Y, F):
 
 def cost_function(H, Y):
 	'''
-		Calcul the cost function of the logistic regression.
-		H = matrice [sigmoid of linear regression]
-		Y = matrice [houses]
+		Compute the log-loss (binary cross-entropy)
+		Input : H - predicted probabilities from calc_linear (m,)
+				Y - binary labels 0/1 (m,)
+		Output : cost (scalar)
 	'''
 
 	H = np.clip(H, 1e-10, 1 - 1e-10)  # Clip to avoid log(0)
@@ -127,13 +128,9 @@ def training(X, Y):
 		cost_list.append(cost_function(F, Y))
 		if not np.isfinite(gradient).all():
 			print("Training stopped : gradient is not finite.")
-			print("Gradient :", gradient)
-			print("Iterations :", i)
 			return None, None
 		elif i > 0 and abs(cost_list[-1] - cost_list[-2]) < tolerance:
 			print("Training stopped : cost converged.")
-			print("Final cost:", cost_list[-1])
-			print("Iterations :", i)
 			return theta, cost_list
 		tmptheta = gradient * learningRate
 		theta = theta - tmptheta
