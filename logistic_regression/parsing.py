@@ -66,21 +66,21 @@ def extract_datas_from_csv(data_path: str):
 		index = datas["Index"]
 		datas = datas[FEATURES]
 	except KeyError as e:
-		print("Error while working on datase :", e)
+		print("Error while working on dataset :", e)
 		return None, None, None
 	return datas, houses, index
 
 def standard_data(data, mean, std_deviation=None):
 	'''
-		This function is here to standardise data from Dataset.
-		Standardisation take standard deviation and dataset mean to modify data
-		a data superior to mean will be set to positive, and a data inferior will be negative
-		Standardisation differ from normalisation because it keeps standard_deviation in datas
+		Standardise data: (data - mean) / std_deviation.
+		std_deviation is computed from data if not given (training),
+		or reused from trained params (prediction).
 
-		Input : 	data - dataset
-		Output :	data - Modified dataset
-					mean
-					std_deviation
+		Input :		data			- dataset to standardise
+					mean			- mean of each feature
+					std_deviation	- (optional) std deviation of each feature
+		Output :	data			- standardised dataset
+					std_deviation	- std deviation used
 	'''
 	if std_deviation is None:
 		std_deviation = calc_std_deviation(data.values, mean)
@@ -100,7 +100,6 @@ def load_csv(path: str) -> pd.DataFrame:
 		if not path.endswith("csv"):
 			raise TypeError("Error, file isn't in csv format")
 		data = pd.read_csv(path)
-		print("Loading dataset of dimensions", data.shape)
 		return data
 	except Exception:
 		return None
@@ -133,9 +132,7 @@ def create_file(theta, mean, std_deviation, features, houses, filename="models/t
 
 		params.to_csv(path, index=True, index_label="Name")
 
-		df = pd.read_csv(path)
 		print(f"Model parameters saved to {path}.")
-		print(df)
 	except Exception as e:
 		print(f"Error creating model parameters in {path} : {e}")
 	return

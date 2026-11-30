@@ -45,7 +45,6 @@ def main():
 	prob = probability(X, theta)
 	res_house = house_index(prob)
 	house = [houses[i] for i in res_house]
-	columns = ['Index', 'Hogwarts House']
 
 	params = pd.DataFrame({'Index': datas_index, 'Hogwarts House': house})
 

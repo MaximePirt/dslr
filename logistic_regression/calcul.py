@@ -29,7 +29,7 @@ def calc_std_deviation(args, mean):
 	deviation = variance ** (1/2)
 	return deviation
 
-def calc_linear(X, theta):
+def calc_probabilities(X, theta):
 	'''
 		Compute the predicted probabilities: sigmoid(X @ theta)
 		Input : X - features with bias column (m, n+1)
@@ -47,7 +47,7 @@ def calc_gradient(X, Y, F):
 		Compute the gradient of the log-loss: (1/m) * X.T @ (F - Y)
 		Input : X - features with bias column (m, n+1)
 				Y - binary labels 0/1 (m,)
-				F - predicted probabilities from calc_linear (m,)
+				F - predicted probabilities from calc_probabilities (m,)
 		Output : gradient (n+1,)
 	'''
 	Error = F - Y
@@ -57,7 +57,7 @@ def calc_gradient(X, Y, F):
 def cost_function(H, Y):
 	'''
 		Compute the log-loss (binary cross-entropy)
-		Input : H - predicted probabilities from calc_linear (m,)
+		Input : H - predicted probabilities from calc_probabilities (m,)
 				Y - binary labels 0/1 (m,)
 		Output : cost (scalar)
 	'''
@@ -123,7 +123,7 @@ def training(X, Y):
 	cost_list = []
 	theta = np.zeros(X.shape[1], dtype=float)
 	for i in range(max_iterations):
-		F = calc_linear(X, theta)
+		F = calc_probabilities(X, theta)
 		gradient = calc_gradient(X, Y, F)
 		cost_list.append(cost_function(F, Y))
 		if not np.isfinite(gradient).all():
