@@ -35,7 +35,6 @@ def main():
 		return 1
 	houses, features, mean, std_deviation, theta = extract_trained_params_from_csv(sys.argv[2])
 	if mean is None or std_deviation is None or houses is None or features is None or theta is None:
-		print("Error, trained parameters file is empty or not found")
 		return 1
 
 	test = raw_datas.copy()

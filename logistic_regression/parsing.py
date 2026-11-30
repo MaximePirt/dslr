@@ -5,7 +5,7 @@ from calcul import calc_std_deviation
 
 
 FEATURES = ['Astronomy', 'Herbology', 'Divination', 'Muggle Studies', 'Ancient Runes', 'History of Magic', 'Transfiguration', 'Potions', 'Charms', 'Flying']
-
+EXPECTED_SHAPE = (4 , 11) # (HOUSES, FEATURES + BIAS)
 
 def parse_input(arg: str):
 	"""
@@ -25,27 +25,44 @@ def parse_input(arg: str):
 
 
 def extract_trained_params_from_csv(trained_params_path: str):
-	"""
-		Extract trained parameters from a CSV file.
-		Args:
-			trained_params_path (str): Path to the CSV file containing trained parameters.
-		Returns:
-			tuple: A tuple containing the trained parameters if successful, None otherwise.
-	"""
+	'''
+		Loads the trained model CSV (written by create_file) and checks if it is valid.
+
+		Input : 	trained_params_path - path to the trained params CSV
+		Output :	houses, features, mean, std_deviation, theta
+					(theta shape : (n_houses, 1 + n_features), column 0 = bias)
+					5 x None if the file is missing or invalid
+	'''
 	trained_params = load_csv(trained_params_path)
 	if trained_params is None or trained_params.empty:
 		print("No trained parameters found. Please ensure the file is present and not empty.")
 		return None, None, None, None, None
 	# Set the index to the "Name" column and extract mean, std_deviation, houses, and features	
-	trained_params = trained_params.set_index("Name")
-	houses = trained_params.index[:-2]  # Exclude "mean" and "std_deviation" rows
-	features = trained_params.columns[1:]  # Exclude "bias" column
+	try:
+		trained_params = trained_params.set_index("Name").astype(float)
+		houses = trained_params.index[:-2]  # Exclude "mean" and "std_deviation" rows
+		features = trained_params.columns[1:]  # Exclude "bias" column
+		mean = trained_params.loc["mean"].drop("bias")
+		std_deviation = trained_params.loc["std_deviation"].drop("bias")
+		theta = trained_params.loc[houses].values  # Extract theta values for each house
+	except (KeyError, ValueError) as e:
+		print("Error, trained parameters files is malformed: ", e)
+		return None, None, None, None, None
+
+
 	if list(features) != FEATURES:
 		print("Error: datas features does not match with training features")
 		return None, None, None, None, None
-	mean = trained_params.loc["mean"].drop("bias")
-	std_deviation = trained_params.loc["std_deviation"].drop("bias")
-	theta = trained_params.loc[houses].values  # Extract theta values for each house
+	if theta.shape != EXPECTED_SHAPE:
+		print("Error: thetas parameters is not correctly shaped")
+		return None, None, None, None, None
+	if not (np.isfinite(theta).all() and np.isfinite(mean).all() and np.isfinite(std_deviation).all()):
+		print("Error: trained params are not finite")
+		return None, None, None, None, None
+	if (std_deviation == 0).any():
+		print("Error: a standard deviation variable in trained params is equal to 0")
+		return None, None, None, None, None
+
 	return houses, features, mean, std_deviation, theta
 
 
