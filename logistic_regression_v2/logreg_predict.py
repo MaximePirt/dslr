@@ -3,8 +3,8 @@ import json
 import csv
 from pathlib import Path
 from toolkit import read_dataset
-from toolkit import h_calcul
-from toolkit import normalize_values
+from logreg_train import h_calcul
+from logreg_train import normalize_values
 
 
 def read_model_weight(path):

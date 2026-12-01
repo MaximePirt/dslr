@@ -226,3 +226,9 @@ docs/
 .venv
 
 datasets
+note.md
+
+
+models/
+houses.csv
+model_weight.json
