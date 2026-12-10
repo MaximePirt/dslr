@@ -1,6 +1,6 @@
 import numpy as np
 
-learningRate = 0.1
+tolerance = 1e-5
 
 def sigmoid(z):
 	"""
@@ -102,7 +102,7 @@ def build_design_matrix(args):
 	return X
 
 
-def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
+def training(X, Y, batch_size=None, max_epochs=500000, learning_rate=0.3):
 	"""
 		Train a binary logistic regression model with gradient descent.
 		Input :		X : design matrix (m, n + 1), first column of 1s
@@ -110,7 +110,7 @@ def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
 					batch_size : None = batch GD, 1 = SGD,
 					other value < m = mini-batch GD
 					max_epochs : maximum number of epochs
-					tolerance : stop when the cost variation is below it
+					learning_rate : step size for gradient descent : 0.3 for batch GD, 0.1 for mini-batch GD, 0.01 for SGD
 		Output :	theta : trained weights (n + 1,)
 					cost_list : cost at each epoch
 					(None, None) if the training diverges
@@ -120,7 +120,6 @@ def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
 	theta = np.zeros(X.shape[1], dtype=float)
 	rng = np.random.default_rng(42) # 42 is the seed for consistency in results only to make assesment easier, can be removed to have differents results each time
 	m = X.shape[0]
-	# batch_size = 32
 	if batch_size is None or batch_size <= 0 or batch_size > m:
 		if batch_size is not None:
 			print("Warning: batch_size is invalid or not provided, using the entire dataset as a single batch.")
@@ -138,7 +137,7 @@ def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
 			if not np.isfinite(gradient).all():
 				print("Training stopped : gradient is not finite.")
 				return None, None
-			tmptheta = gradient * learningRate
+			tmptheta = gradient * learning_rate
 			theta = theta - tmptheta
 		cost_list.append(cost_function(calc_probabilities(X, theta), Y))
 		if np.isfinite(cost_list[-1]) == False:
@@ -147,6 +146,7 @@ def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
 		if i > 0 and abs(cost_list[-1] - cost_list[-2]) < tolerance:
 			print("Training stopped : cost converged.")
 			print("epochs:", i)
+			print("final cost:", cost_list[-1])
 			return theta, cost_list
 
 
