@@ -1,8 +1,16 @@
 import numpy as np
 import sys
+import argparse
+
 from parsing import standard_data, create_file, extract_datas_from_csv, mean_datas, house_binary, HOUSES, FEATURES
 from calcul import training, build_design_matrix, probability, house_index
 
+
+ALGORITHMS = {
+		"batch": (None, 0.3), # batch gradient descent
+		"mini-batch": (32, 0.1), # mini-batch gradient descent
+		"sgd": (1, 0.01) # stochastic gradient descent
+} # Name, (batch_size, learning_rate)
 
 def validation_accuracy(validate, validate_houses, thetas, mean, std_deviation):
 	'''
@@ -28,17 +36,19 @@ def validation_accuracy(validate, validate_houses, thetas, mean, std_deviation):
 	print(f"accuracy: {accuracy * 100:.2f}%")
 	return accuracy
 
-def train_loop(train, train_houses):
+def train_loop(train, train_houses, algorithm_settings):
 	'''
 		Standardise the data and train one classifier per house (One-vs-Rest).
 
 		Input : 	train, train_houses - features and true houses
+					algorithm_settings - batch_size and learning_rate
 		Output :	thetas (one row per house), error (None or 1),
 					mean, std_deviation
 	'''
 	print("Training on dataset...")
 	train, mean = mean_datas(train)
 	train, std_deviation = standard_data(train, mean)
+	batch_size, learning_rate = algorithm_settings
 
 	Y_train = house_binary(train_houses)
 	
@@ -48,7 +58,7 @@ def train_loop(train, train_houses):
 	cost_list = [[] for _ in range(Y_train.shape[1])]
 	for k in range(Y_train.shape[1]):
 		print(f"Training for house {k}...")
-		res, cost = training(X, Y_train[:, k])
+		res, cost = training(X, Y_train[:, k], batch_size=batch_size, learning_rate=learning_rate, max_epochs=500000)
 		if res is None:
 			print(f"Error, training failed for house {k}")
 			return None, 1, None, None
@@ -59,25 +69,21 @@ def train_loop(train, train_houses):
 	print("All trainings completed.")
 	return thetas, None, mean, std_deviation
 
-def arg_handler(argv):
-	'''
-		Check the arguments : <dataset.csv> [--validate].
 
-		Input : 	argv - sys.argv
-		Output :	error (None or 1), precision_mode (True if --validate)
-	'''
-	arglen = len(argv)
-	precision_mode = False
-	if arglen < 2 or arglen > 3:
-		print("Error, wrong number of arguments, may enter the dataset path as argument")
-		return 1, False
-	if not arglen == 2 and argv[2] != "--validate":
-		print("Error, please provide dataset path with, or without --validate flag")
-		return 1, False
-	if arglen == 3 and argv[2] == "--validate":
-		precision_mode = True
-	return None, precision_mode
 
+def parse_args():
+	'''
+		Parse the arguments : <dataset.csv> [-v] [-al batch|mini-batch|sgd].
+
+		Input : 	None - reads sys.argv
+		Output :	args - dataset (path), validate (True if --validate),
+						algorithm (batch by default)
+	'''
+	parser = argparse.ArgumentParser(description='Train a logistic regression model on the provided dataset.')
+	parser.add_argument('dataset', type=str, help='Path to the dataset CSV file.')
+	parser.add_argument('-v', '--validate', action='store_true', help='If set, train on 80%% of the data and validate on the remaining 20%%.')
+	parser.add_argument('-al', '--algorithm', type=str, choices=list(ALGORITHMS), default='batch', help='Choose the training algorithm: batch, mini-batch, or sgd (default: batch).')
+	return parser.parse_args()
 
 def main():
 	'''
@@ -86,13 +92,16 @@ def main():
 	'''
 
 	# Check arguments
-	error, precision_mode = arg_handler(sys.argv)
-	if error is not None:
-		sys.exit(1)
-	datas, houses, _ = extract_datas_from_csv(sys.argv[1])
+
+	args = parse_args()
+	dataset = args.dataset
+	precision_mode = args.validate
+	algorithm = args.algorithm
+	algorithm_settings = ALGORITHMS[args.algorithm]
+	print(f"Using algorithm: {algorithm}, with arguments {algorithm_settings}")
+	datas, houses, _ = extract_datas_from_csv(dataset)
 	if datas is None or houses is None:
 		sys.exit(1)
-
 
 	# Split dataset into training and validation sets
 	if precision_mode == True:
@@ -103,7 +112,7 @@ def main():
 		train = datas
 		train_houses = houses
 
-	thetas, error, mean, std_deviation = train_loop(train, train_houses)
+	thetas, error, mean, std_deviation = train_loop(train, train_houses, algorithm_settings)
 	if error is not None:
 		sys.exit(1)
 

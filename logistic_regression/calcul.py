@@ -102,15 +102,13 @@ def build_design_matrix(args):
 	return X
 
 
-def training(X, Y, batch_size=None, max_epochs=500000, learning_rate=0.3):
+def training(X, Y, batch_size=None, learning_rate=0.3, max_epochs=500000):
+
 	"""
 		Train a binary logistic regression model with gradient descent.
 		Input :		X : design matrix (m, n + 1), first column of 1s
 					Y : binary labels (m,), 0 or 1
-					batch_size : None = batch GD, 1 = SGD,
-					other value < m = mini-batch GD
-					max_epochs : maximum number of epochs
-					learning_rate : step size for gradient descent : 0.3 for batch GD, 0.1 for mini-batch GD, 0.01 for SGD
+					batch_size, learning_rate and max_epochs can be seen in dictionary ALGORITHMS in logreg_train.py
 		Output :	theta : trained weights (n + 1,)
 					cost_list : cost at each epoch
 					(None, None) if the training diverges
