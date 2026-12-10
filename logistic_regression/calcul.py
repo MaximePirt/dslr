@@ -1,8 +1,6 @@
 import numpy as np
 
 learningRate = 0.1
-max_iterations = 500000
-tolerance = 1e-5
 
 def sigmoid(z):
 	"""
@@ -104,36 +102,54 @@ def build_design_matrix(args):
 	return X
 
 
-def training(X, Y):
+def training(X, Y, batch_size=None, max_epochs=500000, tolerance=1e-5):
 	"""
-		Train a binary logistic regression model with batch gradient descent.
-		Stops when the cost variation between two iterations is below
-		`tolerance`, when the gradient is not finite, or after
-		`max_iterations`.
-		Input :		X : np.array of shape (m, n + 1), design matrix
-					(first column filled with 1s for the bias)
-					Y : np.array of shape (m,), binary labels (0 or 1)
-					(1 = sample belongs to the house, 0 = other)
-		Output :	theta : np.array of shape (n + 1,), trained weights
-					(theta[0] = bias)
-					cost_list : list of the cost at each iteration
-					Returns (None, None) if the gradient diverges.
+		Train a binary logistic regression model with gradient descent.
+		Input :		X : design matrix (m, n + 1), first column of 1s
+					Y : binary labels (m,), 0 or 1
+					batch_size : None = batch GD, 1 = SGD,
+					other value < m = mini-batch GD
+					max_epochs : maximum number of epochs
+					tolerance : stop when the cost variation is below it
+		Output :	theta : trained weights (n + 1,)
+					cost_list : cost at each epoch
+					(None, None) if the training diverges
 	"""
 
 	cost_list = []
 	theta = np.zeros(X.shape[1], dtype=float)
-	for i in range(max_iterations):
-		F = calc_probabilities(X, theta)
-		gradient = calc_gradient(X, Y, F)
-		cost_list.append(cost_function(F, Y))
-		if not np.isfinite(gradient).all():
-			print("Training stopped : gradient is not finite.")
+	rng = np.random.default_rng(42) # 42 is the seed for consistency in results only to make assesment easier, can be removed to have differents results each time
+	m = X.shape[0]
+	# batch_size = 32
+	if batch_size is None or batch_size <= 0 or batch_size > m:
+		if batch_size is not None:
+			print("Warning: batch_size is invalid or not provided, using the entire dataset as a single batch.")
+		batch_size = m
+	for i in range(max_epochs):
+		p = rng.permutation(m)
+		X_shuffled = X[p]
+		Y_shuffled = Y[p]
+		for start in range(0, m, batch_size):
+			X_batched = X_shuffled[start:start + batch_size]
+			Y_batched = Y_shuffled[start:start + batch_size]
+
+			F = calc_probabilities(X_batched, theta)
+			gradient = calc_gradient(X_batched, Y_batched, F)
+			if not np.isfinite(gradient).all():
+				print("Training stopped : gradient is not finite.")
+				return None, None
+			tmptheta = gradient * learningRate
+			theta = theta - tmptheta
+		cost_list.append(cost_function(calc_probabilities(X, theta), Y))
+		if np.isfinite(cost_list[-1]) == False:
+			print("Training stopped : cost is not finite.")
 			return None, None
-		elif i > 0 and abs(cost_list[-1] - cost_list[-2]) < tolerance:
+		if i > 0 and abs(cost_list[-1] - cost_list[-2]) < tolerance:
 			print("Training stopped : cost converged.")
+			print("epochs:", i)
 			return theta, cost_list
-		tmptheta = gradient * learningRate
-		theta = theta - tmptheta
-	print("Training stopped : max iterations.")
+
+
+	print("Training stopped : max epochs reached.")
 
 	return theta, cost_list
