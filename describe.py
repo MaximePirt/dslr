@@ -34,6 +34,8 @@ def print_statistics(sorted_columns, stat_values):
             subprocess.run(["less", "-S"], input=line, text=True)
         except FileNotFoundError:
             print(line, end="")
+        except KeyboardInterrupt:
+            pass
     else:
         print(line, end="")
 
