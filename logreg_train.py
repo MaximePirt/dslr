@@ -4,12 +4,14 @@ from pathlib import Path
 from toolkit import read_dataset
 from toolkit import mean_calcul
 from toolkit import std_calcul
+from toolkit import h_calcul
+from toolkit import normalize_values
 import math
 FEATURES = [
     # "Arithmancy",
     "Astronomy",
     "Herbology",
-    # "Defense Against the Darks Arts",
+    # "Defense Against the Dark Arts",
     "Divination",
     "Muggle Studies",
     "Ancient Runes",
@@ -75,39 +77,6 @@ def mean_and_std(numeric_columns):
         std = std_calcul(clean_columns[course], total, mean)
         mean_std[course] = (mean, std)
     return mean_std
-
-
-def normalize_values(numeric_columns, mean_std):
-    normalize_columns = {}
-    for course in numeric_columns:
-        normalize_columns[course] = []
-        for item in numeric_columns[course]:
-            if item is None:
-                grade = 0
-            else:
-                grade = (item - mean_std[course][0]) / mean_std[course][1]
-            normalize_columns[course].append(grade)
-    return normalize_columns
-
-
-def sigmoid(z):
-    return 1 / (1 + math.exp(-z))
-
-
-def h_of_student(normalized, features, i, theta):
-    z = theta[0]
-    for j, course in enumerate(features, start=1):
-        z = z + theta[j] * normalized[course][i]
-    return sigmoid(z)
-
-
-def h_calcul(normalized, features, theta):
-    h_student = []
-    students = len(normalized[features[0]])
-    for index in range(students):
-        h = h_of_student(normalized, features, index, theta)
-        h_student.append(h)
-    return h_student
 
 
 def gradient_calcul(normalized, features, y_list, h_list):
