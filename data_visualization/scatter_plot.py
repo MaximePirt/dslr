@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from load_csv import load
-# from tools_calc import mean_calc, standard_deviation
 from toolkit import mean_calcul, std_calcul, get_pairs
+import sys
 
 
 def standardise_data(data):
@@ -21,7 +21,10 @@ def ft_correlation(col_a, col_b):
 
 def main():
 	try:
-		datas = load("../datasets/dataset_train.csv")
+		if len(sys.argv) != 2:
+			print("Error, wrong number of arguments, may enter the dataset path as arguments")
+			return 1
+		datas = load(sys.argv[1])
 		if datas is None:
 			print("Error, dataset not loaded")
 			return -1

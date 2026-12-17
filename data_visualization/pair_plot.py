@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from load_csv import load
 from toolkit import get_pairs
+import sys
 
 HOUSES = {
 	"Gryffindor": "#ae0001",
@@ -40,7 +41,10 @@ def draw_cell(ax, courses, i, j, houses_data):
 
 
 def main():
-	datas = load("../datasets/dataset_train.csv")
+	if len(sys.argv) != 2:
+		print("Error, wrong number of arguments, may enter the dataset path as arguments")
+		return 1
+	datas = load(sys.argv[1])
 	if datas is None:
 		print("Error, dataset not loaded")
 		return -1
