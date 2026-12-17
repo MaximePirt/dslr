@@ -1,136 +1,200 @@
-import numpy as np
 import sys
-import argparse
-
-from parsing import standard_data, create_file, extract_datas_from_csv, mean_datas, house_binary, HOUSES, FEATURES
-from calcul import training, build_design_matrix, probability, house_index
-
-
-ALGORITHMS = {
-		"batch": (None, 0.3), # batch gradient descent
-		"mini-batch": (32, 0.1), # mini-batch gradient descent
-		"sgd": (1, 0.01) # stochastic gradient descent
-} # Name, (batch_size, learning_rate)
-
-def validation_accuracy(validate, validate_houses, thetas, mean, std_deviation):
-	'''
-		Predict the house of each student and print the model accuracy.
-
-		Input : 	validate, validate_houses - features and true houses
-					thetas, mean, std_deviation - trained parameters
-		Output :	accuracy - ratio of correct predictions (0 to 1)
-	'''
-	print("Validating on dataset...")
-
-	validate, _ = mean_datas(validate, mean)
-	validate, _ = standard_data(validate, mean, std_deviation)
-
-	X_validate = build_design_matrix(validate)
-
-	prob = probability(X_validate, thetas)
-	index = house_index(prob)
-
-	house = np.array([HOUSES[i] for i in index])
-
-	accuracy = np.mean(house == validate_houses)
-	print(f"accuracy: {accuracy * 100:.2f}%")
-	return accuracy
-
-def train_loop(train, train_houses, algorithm_settings):
-	'''
-		Standardise the data and train one classifier per house (One-vs-Rest).
-
-		Input : 	train, train_houses - features and true houses
-					algorithm_settings - batch_size and learning_rate
-		Output :	thetas (one row per house), error (None or 1),
-					mean, std_deviation
-	'''
-	print("Training on dataset...")
-	train, mean = mean_datas(train)
-	train, std_deviation = standard_data(train, mean)
-	batch_size, learning_rate = algorithm_settings
-
-	Y_train = house_binary(train_houses)
-	
-	X = build_design_matrix(train)
-
-	thetas = np.zeros((0, X.shape[1]), dtype=float)  # Initialize an empty array to store thetas for each house
-	cost_list = [[] for _ in range(Y_train.shape[1])]
-	for k in range(Y_train.shape[1]):
-		print(f"Training for house {k}...")
-		res, cost = training(X, Y_train[:, k], batch_size=batch_size, learning_rate=learning_rate, max_epochs=500000)
-		if res is None:
-			print(f"Error, training failed for house {k}")
-			return None, 1, None, None
-		thetas = np.append(thetas, [res], axis=0)
-		cost_list[k] = cost
-
-		print(f"Training for house {k} completed.")
-	print("All trainings completed.")
-	return thetas, None, mean, std_deviation
+import json
+from pathlib import Path
+from toolkit import read_dataset
+from toolkit import mean_calcul
+from toolkit import std_calcul
+import math
+FEATURES = [
+    # "Arithmancy",
+    "Astronomy",
+    "Herbology",
+    # "Defense Against the Darks Arts",
+    "Divination",
+    "Muggle Studies",
+    "Ancient Runes",
+    "History of Magic",
+    "Transfiguration",
+    "Potions",
+    # "Care of Magical Creatures",
+    "Charms",
+    "Flying",
+]
+ALPHA = 0.1
+MAX_TURNS = 10000
+TOLERANCE = 1e-6
 
 
+def save_weight(theta, mean_std, features):
+    model_path = Path(__file__).resolve().parent / "model_weight.json"
+    try:
+        with open(model_path, "w", encoding="utf-8") as f:
+            json.dump({"theta": theta,
+                       "mean_std": mean_std,
+                       "features": features}, f)
+    except OSError:
+        print("error: impossible to save model weight", file=sys.stderr)
+        sys.exit(1)
 
-def parse_args():
-	'''
-		Parse the arguments : <dataset.csv> [-v] [-al batch|mini-batch|sgd].
 
-		Input : 	None - reads sys.argv
-		Output :	args - dataset (path), validate (True if --validate),
-						algorithm (batch by default)
-	'''
-	parser = argparse.ArgumentParser(description='Train a logistic regression model on the provided dataset.')
-	parser.add_argument('dataset', type=str, help='Path to the dataset CSV file.')
-	parser.add_argument('-v', '--validate', action='store_true', help='If set, train on 80%% of the data and validate on the remaining 20%%.')
-	parser.add_argument('-al', '--algorithm', type=str, choices=list(ALGORITHMS), default='batch', help='Choose the training algorithm: batch, mini-batch, or sgd (default: batch).')
-	return parser.parse_args()
+def y_by_house(houses):
+    house_name = []
+    in_the_house = {}
+    for house in houses:
+        if house != "" and house not in house_name:
+            house_name.append(house)
+    for house in house_name:
+        in_the_house[house] = []
+    for house in houses:
+        for i, student_house in enumerate(house_name):
+            if house == house_name[i]:
+                y = 1
+            else:
+                y = 0
+            in_the_house[student_house].append(y)
+    return in_the_house
+
+
+def remove_none(numeric_columns):
+    clean_columns = {}
+    for column in numeric_columns:
+        clean_columns[column] = []
+        for item in numeric_columns[column]:
+            if item is None:
+                continue
+            clean_columns[column].append(item)
+    return clean_columns
+
+
+def mean_and_std(numeric_columns):
+    clean_columns = remove_none(numeric_columns)
+    mean_std = {}
+    for course in clean_columns:
+        total = len(clean_columns[course])
+        mean = mean_calcul(clean_columns[course], total)
+        std = std_calcul(clean_columns[course], total, mean)
+        mean_std[course] = (mean, std)
+    return mean_std
+
+
+def normalize_values(numeric_columns, mean_std):
+    normalize_columns = {}
+    for course in numeric_columns:
+        normalize_columns[course] = []
+        for item in numeric_columns[course]:
+            if item is None:
+                grade = 0
+            else:
+                grade = (item - mean_std[course][0]) / mean_std[course][1]
+            normalize_columns[course].append(grade)
+    return normalize_columns
+
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+
+def h_of_student(normalized, features, i, theta):
+    z = theta[0]
+    for j, course in enumerate(features, start=1):
+        z = z + theta[j] * normalized[course][i]
+    return sigmoid(z)
+
+
+def h_calcul(normalized, features, theta):
+    h_student = []
+    students = len(normalized[features[0]])
+    for index in range(students):
+        h = h_of_student(normalized, features, index, theta)
+        h_student.append(h)
+    return h_student
+
+
+def gradient_calcul(normalized, features, y_list, h_list):
+    m = len(h_list)  # somme de tous les etudiants
+    # on definit le nbr de listes dans gradient
+    gradient = [0] * (1 + len(features))
+    for i in range(m):
+        dif = h_list[i] - y_list[i]
+        gradient[0] = gradient[0] + dif
+        for j, course in enumerate(features, start=1):
+            # on remplit sans append les listes
+            gradient[j] = gradient[j] + dif * normalized[course][i]
+    for k in range(len(gradient)):
+        # on divise par le nbr d'eleves chaque lite
+        gradient[k] = gradient[k] / m
+    return gradient  # on retourne les derives d'une maison ici, cette fonction est appele 4 fois pour 4 maisosn
+
+
+def update_theta(theta, alpha, gradient):
+    update_theta = []
+    for j in range(len(theta)):
+        update_theta.append(theta[j] - alpha * gradient[j])
+    return update_theta
+
+
+def cost_calcul(h_list, y_list):
+    eps = 1e-15
+    penalty = 0
+    for j in range(len(h_list)):
+        h = h_list[j]
+        if h < eps:
+            h = eps
+        if h >= (1 - eps):
+            h = 1 - eps
+        y = y_list[j]
+        penalty = penalty + (y * math.log(h) + (1 - y) * math.log(1 - h))
+    cost = - penalty / len(h_list)
+    return cost
+
+
+def gradient_loop(normalized, y_list, features, alpha, max_turns, tolerance):
+    theta = [0] * (1 + len(features))
+    cost = float('inf')
+    for turn in range(max_turns):
+        h_list = h_calcul(normalized, features, theta)
+        gradient = gradient_calcul(normalized, features, y_list, h_list)  # etape 1, la liste des 11 derives
+        theta = update_theta(theta, alpha, gradient)
+        current_cost = cost_calcul(h_list, y_list)
+        if current_cost > cost:  # si le cout augmente on stoppe critere d'arret
+            return theta, True, False, turn
+        if cost - current_cost < tolerance:
+            return theta, False, True, turn
+        cost = current_cost
+    return theta, False, False, turn
+
 
 def main():
-	'''
-		Train the model on the dataset and save the parameters to a csv file.
-		With --validate : train on 80%, print accuracy, save nothing.
-	'''
+    if len(sys.argv) != 2:
+        print("usage: python3 logreg_train.py <file.csv>", file=sys.stderr)
+        sys.exit(1)
+    path = sys.argv[1]
+    numeric_columns, houses, has_houses = read_dataset(path)
+    if not has_houses:
+        print("error: no house in dataset file", file=sys.stderr)
+        sys.exit(1)
+    for house in houses:
+        if house == '':
+            print("error: a student has no house", file=sys.stderr)
+            sys.exit(1)
+    mean_std = mean_and_std(numeric_columns)
+    normalized = normalize_values(numeric_columns, mean_std)
+    y_lists = y_by_house(houses)
+    theta = {}
+    for house in y_lists:
+        theta[house], diverged, converged, turn = gradient_loop(normalized, y_lists[house], FEATURES, ALPHA, MAX_TURNS, TOLERANCE)
+        if diverged:
+            print("error: divergence detected: alpha too big for house "
+                  f" {houses[house]} => try smaller value", file=sys.stderr)
+            sys.exit(1)
+        if converged:
+            print(f"information, model converged for house {house}"
+                  f" at turn: {turn}")
+        else:
+            print(f"warning: max turns ({MAX_TURNS}) reached before "
+                  f" convergence for house {house}", file=sys.stderr)
+    save_weight(theta, mean_std, FEATURES)
 
-	# Check arguments
-
-	args = parse_args()
-	dataset = args.dataset
-	precision_mode = args.validate
-	algorithm = args.algorithm
-	algorithm_settings = ALGORITHMS[args.algorithm]
-	print(f"Using algorithm: {algorithm}, with arguments {algorithm_settings}")
-	datas, houses, _ = extract_datas_from_csv(dataset)
-	if datas is None or houses is None:
-		sys.exit(1)
-
-	# Split dataset into training and validation sets
-	if precision_mode == True:
-		dslice = int(len(datas) * 0.8)
-		train, validate = datas[:dslice], datas[dslice:]
-		train_houses, validate_houses = houses[:dslice], houses[dslice:]
-	else:
-		train = datas
-		train_houses = houses
-
-	thetas, error, mean, std_deviation = train_loop(train, train_houses, algorithm_settings)
-	if error is not None:
-		sys.exit(1)
-
-	# Check precision on the validation dataset
-	if precision_mode == True:
-		print("Validation accuracy : ")
-		validation_accuracy(validate, validate_houses, thetas, mean, std_deviation)
-		print("Train accuracy : ")
-		validation_accuracy(train, train_houses, thetas, mean, std_deviation)
-		print("Currently in precision_mode, will not save parameters becauses model is only trained on 80% of the datas.")
-
-	# Create file and put training variables inside
-	else:
-		print("Saving trained parameters to file...")
-		create_file(thetas, mean, std_deviation, FEATURES, HOUSES, filename="models/trained_params.csv")
-
-	print("End of Program.")
-	return
 
 if __name__ == "__main__":
-	main()
+    main()

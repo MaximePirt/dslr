@@ -1,61 +1,75 @@
 import sys
-import pandas as pd
-from parsing import load_csv, extract_datas_from_csv, extract_trained_params_from_csv, mean_datas, standard_data, HOUSES
-from calcul import build_design_matrix, probability, house_index
+import json
+import csv
+from pathlib import Path
+from toolkit import read_dataset
+from logreg_train import h_calcul
+from logreg_train import normalize_values
 
-HOUSE_CSV_PATH = "models/houses.csv"
 
-def check_house_csv(path, datas_index):
-	houses_csv = load_csv(path)
-	if houses_csv is None or houses_csv.empty:
-		print("No final dataset found")
-		return False
-	expected_index = ['Index', 'Hogwarts House']
-	if houses_csv.columns.tolist() != expected_index :
-		print("Error: Houses csv files does not contains expected index")
-		return False
-	if not houses_csv["Hogwarts House"].isin(HOUSES).all():
-		print("Error: values incorrect in Hogwarts House columns")
-		return False
+def read_model_weight(path):
+    if not path.endswith(".json"):
+        print("error: model weight file must be .json", file=sys.stderr)
+        sys.exit(1)
+    try:
+        with open(path, encoding="utf-8") as f:
+            model = json.load(f)
+    except OSError as error:
+        print(f"error: cannot read model weight file: {error}", file=sys.stderr)
+        sys.exit(1)
+    except ValueError as error:
+        print(f"error: invalid json in model weight file: {error}",
+              file=sys.stderr)
+        sys.exit(1)
+    if not isinstance(model, dict):
+        print("error: model weight file must contain an object",
+              file=sys.stderr)
+        sys.exit(1)
+    for key in ("theta", "mean_std", "features"):
+        if key not in model:
+            print(f"error: no '{key}' in model weight file",
+                  file=sys.stderr)
+            sys.exit(1)
+    return model["theta"], model["mean_std"], model["features"]
 
-	if houses_csv["Index"].tolist() != datas_index.tolist():
-		print("Error: index not the sames")
-		return False
-	return True
+
+def save_predictions(predictions_house):
+    houses_path = Path(__file__).resolve().parent / "houses.csv"
+    try:
+        with open(houses_path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(["Index", "Hogwarts House"])
+            for i in range(len(predictions_house)):
+                writer.writerow([i, predictions_house[i]])
+    except OSError:
+        print("error: impossible to save houses predictions", file=sys.stderr)
+        sys.exit(1)
+
 
 def main():
+    if len(sys.argv) != 3:
+        print("usage: python3 logreg_predict.py <file.csv> <file.json>", file=sys.stderr)
+        sys.exit(1)
+    dataset = sys.argv[1]
+    model_weight = sys.argv[2]
+    theta, mean_std, features = read_model_weight(model_weight)
+    numeric_columns, _, _ = read_dataset(dataset)
+    normalized = normalize_values(numeric_columns, mean_std)
+    h_by_house = {}
+    for house in theta:
+        h_by_house[house] = h_calcul(normalized, features, theta[house])
+    predictions_house = []
+    students = len(h_by_house[house])
+    for student in range(students):
+        h = 0
+        for house in theta:
+            h_tmp = h_by_house[house][student]
+            if h_tmp > h:
+                h = h_tmp
+                prediction = house
+        predictions_house.append(prediction)
+    save_predictions(predictions_house)
 
-	if len(sys.argv) != 3:
-		print("Error, wrong number of arguments, may enter the dataset path and trained parameters file path as arguments")
-		return 1
-	
-	raw_datas, _, datas_index = extract_datas_from_csv(sys.argv[1])
-	if raw_datas is None or datas_index is None:
-		print("Error, dataset is empty or not found")
-		return 1
-	houses, features, mean, std_deviation, theta = extract_trained_params_from_csv(sys.argv[2])
-	if mean is None or std_deviation is None or houses is None or features is None or theta is None:
-		return 1
-
-	test = raw_datas.copy()
-	test, mean = mean_datas(test, mean)
-	test, std_deviation = standard_data(test, mean, std_deviation)
-
-	X = build_design_matrix(test)
-	prob = probability(X, theta)
-	res_house = house_index(prob)
-	house = [houses[i] for i in res_house]
-
-	params = pd.DataFrame({'Index': datas_index, 'Hogwarts House': house})
-
-	params.to_csv(HOUSE_CSV_PATH, index=False)
-
-	if not check_house_csv(HOUSE_CSV_PATH, datas_index):
-		print("Error with house.csv, file's only create to be supervised, do not trust it.")
-		sys.exit(1)
-	print(f"Prediction End successfuly, may find all datas at {HOUSE_CSV_PATH}")
-
-	return
 
 if __name__ == "__main__":
-	main()
+    main()
