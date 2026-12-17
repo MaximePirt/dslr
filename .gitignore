@@ -232,3 +232,4 @@ note.md
 models/
 houses.csv
 model_weight.json
+.DS_Store
