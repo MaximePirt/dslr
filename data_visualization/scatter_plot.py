@@ -1,13 +1,13 @@
 import matplotlib.pyplot as plt
 from load_csv import load
-from tools_calc import mean_calc, standard_deviation
-from tools_data import get_pairs
+# from tools_calc import mean_calc, standard_deviation
+from toolkit import mean_calcul, std_calcul, get_pairs
 
 
 def standardise_data(data):
 	'''Standardise the data to have a mean of 0 and a standard deviation of 1'''
-	mean = mean_calc(data)
-	std_dev = standard_deviation(data)
+	mean = mean_calcul(data, len(data))
+	std_dev = std_calcul(data, len(data), mean)
 	return [(x - mean) / std_dev for x in data]
 
 def ft_correlation(col_a, col_b):
