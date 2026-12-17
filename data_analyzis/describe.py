@@ -60,7 +60,9 @@ def statistics(sorted_columns):
                    "25%": [],
                    "50%": [],
                    "75%": [],
-                   "Max": []}
+                   "Max": [],
+                   "Var": [],
+                   "IQR": []}
     for column in sorted_columns:
         total = 0
         for index in sorted_columns[column]:
@@ -81,6 +83,10 @@ def statistics(sorted_columns):
         stat_values["50%"].append(percentile_50)
         percentile_75 = percentile_calcul(0.75, total, sorted_columns[column])
         stat_values["75%"].append(percentile_75)
+        variance = std_value ** 2
+        stat_values["Var"].append(variance)
+        iqr = percentile_75 - percentile_25
+        stat_values["IQR"].append(iqr)
     return stat_values
 
 
