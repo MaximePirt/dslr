@@ -1,12 +1,13 @@
 import sys
 import json
-from pathlib import Path
-from toolkit import read_dataset
-from toolkit import mean_calcul
-from toolkit import std_calcul
-from toolkit import h_calcul
-from toolkit import normalize_values
 import math
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import (  # noqa: E402
+    read_dataset, mean_calcul, std_calcul, h_calcul, normalize_values,
+)
+
+
 FEATURES = [
     # "Arithmancy",
     "Astronomy",

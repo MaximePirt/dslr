@@ -1,8 +1,11 @@
+import sys
+from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from load_csv import load
-from toolkit import get_pairs
-import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import get_pairs  # noqa: E402
+
 
 HOUSES = {
 	"Gryffindor": "#ae0001",

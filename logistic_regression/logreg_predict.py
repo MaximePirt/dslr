@@ -2,9 +2,10 @@ import sys
 import json
 import csv
 from pathlib import Path
-from toolkit import read_dataset
-from logreg_train import h_calcul
-from logreg_train import normalize_values
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import (  # noqa: E402
+    read_dataset, h_calcul, normalize_values,
+)
 
 
 def read_model_weight(path):

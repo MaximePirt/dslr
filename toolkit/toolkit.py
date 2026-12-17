@@ -1,6 +1,64 @@
 import csv
 import math
 import sys
+import pandas as pd
+
+
+def load(path: str) -> pd.DataFrame:
+    ''' Load a CSV file into a pandas DataFrame. '''
+    if not path.endswith(".csv"):
+        print("Error: file isn't in csv format")
+        return None
+    try:
+        data = pd.read_csv(path)
+    except (OSError, ValueError) as e:
+        print(f"Error: {e}")
+        return None
+    print("Loading dataset of dimensions", data.shape)
+    return data
+
+
+def get_pairs(col_a, col_b):
+    '''Return two lists without the rows where one value is NaN'''
+    a, b = [], []
+    for x, y in zip(col_a, col_b):
+        if x == x and y == y:   # NaN != NaN
+            a.append(x)
+            b.append(y)
+    return a, b
+
+
+def normalize_values(numeric_columns, mean_std):
+    normalize_columns = {}
+    for course in numeric_columns:
+        normalize_columns[course] = []
+        for item in numeric_columns[course]:
+            if item is None:
+                grade = 0
+            else:
+                grade = (item - mean_std[course][0]) / mean_std[course][1]
+            normalize_columns[course].append(grade)
+    return normalize_columns
+
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+
+def h_of_student(normalized, features, i, theta):
+    z = theta[0]
+    for j, course in enumerate(features, start=1):
+        z = z + theta[j] * normalized[course][i]
+    return sigmoid(z)
+
+
+def h_calcul(normalized, features, theta):
+    h_student = []
+    students = len(normalized[features[0]])
+    for index in range(students):
+        h = h_of_student(normalized, features, index, theta)
+        h_student.append(h)
+    return h_student
 
 
 def mean_calcul(values, total):
@@ -31,14 +89,6 @@ def is_numeric(argument):
         return None, True
     return value, True
 
-def get_pairs(col_a, col_b):
-    '''Return two lists without the rows where one value is NaN'''
-    a, b = [], []
-    for x, y in zip(col_a, col_b):
-        if x == x and y == y:   # NaN != NaN
-            a.append(x)
-            b.append(y)
-    return a, b
 
 def read_dataset(path):
     if not path.endswith(".csv"):

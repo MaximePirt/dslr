@@ -1,8 +1,8 @@
 import sys
 import subprocess
-from toolkit import read_dataset
-from toolkit import mean_calcul
-from toolkit import std_calcul
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import read_dataset, mean_calcul, std_calcul  # noqa: E402
 
 
 def print_statistics(sorted_columns, stat_values):

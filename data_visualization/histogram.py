@@ -1,6 +1,8 @@
 import sys
+from pathlib import Path
 import matplotlib.pyplot as plt
-from toolkit import read_dataset
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import read_dataset  # noqa: E402
 
 
 def notes_of_house(notes, houses, house):

@@ -1,7 +1,9 @@
+import sys
+from pathlib import Path
 import matplotlib.pyplot as plt
 from load_csv import load
-from toolkit import mean_calcul, std_calcul, get_pairs
-import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from toolkit.toolkit import mean_calcul, std_calcul, get_pairs  # noqa: E402
 
 
 def standardise_data(data):
@@ -39,7 +41,7 @@ def main():
 				r = ft_correlation(a, b)
 				if abs(r) > abs(best[2]):
 					best = (courses[i], courses[j], r)
-		
+
 		c1, c2, r = best
 		print(f"Most similar features: {c1} / {c2} (r = {r:.4f})")
 
@@ -52,7 +54,7 @@ def main():
 	except:
 		print("Error")
 		return -1
-	return 
+	return
 
 
 if __name__ == "__main__":
