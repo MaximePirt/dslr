@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from load_csv import load
-from tools_data import get_pairs
+from toolkit import get_pairs
 
 HOUSES = {
 	"Gryffindor": "#ae0001",
