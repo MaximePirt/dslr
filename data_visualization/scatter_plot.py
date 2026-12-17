@@ -1,9 +1,8 @@
 import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
-from load_csv import load
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from toolkit.toolkit import mean_calcul, std_calcul, get_pairs  # noqa: E402
+from toolkit.toolkit import mean_calcul, std_calcul, get_pairs, load  # noqa: E402
 
 
 def standardise_data(data):
